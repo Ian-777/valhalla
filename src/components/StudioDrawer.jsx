@@ -6,6 +6,8 @@ import {
   Save,
   LogOut,
   Plus,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 
 const THEMES = [
@@ -23,6 +25,7 @@ export default function StudioDrawer({
   onSelectProject,
   onAddProject,
   onDeleteProject,
+  onMoveProject,
   user,
   onOpenAuth,
   onSave,
@@ -200,12 +203,34 @@ export default function StudioDrawer({
           {/* DETALLES DEL PROYECTO ACTIVO */}
           <div className="space-y-2 pt-2">
             {profile.projects.length > 1 && (
-              <button
-                onClick={() => onDeleteProject(activeProjectIndex)}
-                className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 cursor-pointer pb-1"
-              >
-                <Trash2 size={12} /> Eliminar este proyecto
-              </button>
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={activeProjectIndex === 0}
+                    onClick={() => onMoveProject(activeProjectIndex, -1)}
+                    className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-[var(--accent)] disabled:opacity-30 cursor-pointer"
+                    title="Mover antes"
+                  >
+                    <ArrowLeft size={12} /> Antes
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeProjectIndex === profile.projects.length - 1}
+                    onClick={() => onMoveProject(activeProjectIndex, 1)}
+                    className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-[var(--accent)] disabled:opacity-30 cursor-pointer"
+                    title="Mover después"
+                  >
+                    Después <ArrowRight size={12} />
+                  </button>
+                </div>
+                <button
+                  onClick={() => onDeleteProject(activeProjectIndex)}
+                  className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                >
+                  <Trash2 size={12} /> Eliminar
+                </button>
+              </div>
             )}
             <label className="text-xs text-zinc-400">Etiqueta del proyecto</label>
             <input

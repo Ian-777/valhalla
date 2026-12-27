@@ -338,6 +338,29 @@ app.post("/api/projects", requireAuth, async (req, res) => {
   }
 });
 
+// Reordenar proyectos
+app.put("/api/projects/reorder", requireAuth, async (req, res) => {
+  const { orderedIds } = req.body;
+  if (!Array.isArray(orderedIds)) {
+    return res.status(400).json({ error: "Se requiere una lista orderedIds" });
+  }
+
+  try {
+    await Promise.all(
+      orderedIds.map((id, index) =>
+        pool.query(
+          `UPDATE projects SET sort_order = $1 WHERE id = $2 AND user_id = $3`,
+          [index, id, req.user.id]
+        )
+      )
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al reordenar proyectos" });
+  }
+});
+
 // Actualizar un proyecto existente
 app.put("/api/projects/:id", requireAuth, async (req, res) => {
   const {

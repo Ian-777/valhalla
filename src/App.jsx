@@ -238,6 +238,32 @@ export default function App() {
       showToast(err.message, "error");
     }
   };
+
+  const handleMoveProject = async (index, direction) => {
+    const newIndex = index + direction;
+    if (newIndex < 0 || newIndex >= profile.projects.length) return;
+
+    const updated = [...profile.projects];
+    const [moved] = updated.splice(index, 1);
+    updated.splice(newIndex, 0, moved);
+
+    setProfile((prev) => ({ ...prev, projects: updated }));
+    setActiveProjectIndex(newIndex);
+
+    // Si ya están guardados en Neon, sincroniza el nuevo orden
+    const savedIds = updated
+      .filter((p) => typeof p.id === "number")
+      .map((p) => p.id);
+
+    if (token && savedIds.length > 1) {
+      try {
+        await api.reorderProjects(token, savedIds);
+        showToast("Orden de proyectos actualizado");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+  };
   
   const handleAddProject = () => {
     const newProject = {
@@ -796,6 +822,7 @@ export default function App() {
         onSelectProject={setActiveProjectIndex}
         onAddProject={handleAddProject}
         onDeleteProject={handleDeleteProject}
+        onMoveProject={handleMoveProject}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSave={handleSave}

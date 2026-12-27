@@ -85,6 +85,20 @@ export const api = {
     return data;
   },
 
+  async reorderProjects(token, orderedIds) {
+    const res = await fetch(`${API_URL}/projects/reorder`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ orderedIds }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Error al reordenar proyectos");
+    return data;
+  },
+
   async deleteProject(token, id) {
     const res = await fetch(`${API_URL}/projects/${id}`, {
       method: "DELETE",
