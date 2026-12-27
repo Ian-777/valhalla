@@ -102,6 +102,12 @@ export default function App() {
     setUser(data.user);
     localStorage.setItem("valhalla_token", data.token);
     localStorage.setItem("valhalla_user", JSON.stringify(data.user));
+    setAuthOpen(false);
+
+    // Si estás en "/" o en otro usuario, te lleva automático a /:username
+    if (data.user?.username && pathUsername !== data.user.username) {
+      window.location.href = `/${data.user.username}`;
+    }
   };
 
   const handleLogout = () => {
