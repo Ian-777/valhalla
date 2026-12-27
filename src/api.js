@@ -24,6 +24,21 @@ export const api = {
     return data;
   },
 
+  async updateUsername(token, username) {
+    const res = await fetch(`${API_URL}/auth/username`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ username }),
+    });
+    const data = await res.json();
+    if (!res.ok)
+      throw new Error(data.error || "Error al actualizar el nombre de usuario");
+    return data;
+  },
+
   async loginWithGoogle(credential) {
     const res = await fetch(`${API_URL}/auth/google`, {
       method: "POST",

@@ -235,6 +235,55 @@ app.get("/api/portfolios/:username", async (req, res) => {
   }
 });
 
+// Cambiar mi username (URL pública)
+app.put("/api/auth/username", requireAuth, async (req, res) => {
+  const { username } = req.body;
+  if (!username) {
+    return res.status(400).json({ error: "El nombre de usuario es obligatorio" });
+  }
+
+  const cleanUsername = username
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9-_]/g, "");
+
+  if (cleanUsername.length < 3) {
+    return res
+      .status(400)
+      .json({ error: "El usuario debe tener al menos 3 caracteres válidos" });
+  }
+
+  try {
+    const exists = await pool.query(
+      `SELECT 1 FROM users WHERE username = $1 AND id <> $2`,
+      [cleanUsername, req.user.id]
+    );
+    if (exists.rowCount > 0) {
+      return res
+        .status(409)
+        .json({ error: "Ese nombre de usuario ya está en uso" });
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE users SET username = $1 WHERE id = $2 RETURNING id, username, email`,
+      [cleanUsername, req.user.id]
+    );
+    const updatedUser = rows[0];
+
+    // Emitir nuevo JWT con el username actualizado
+    const token = jwt.sign(
+      { id: updatedUser.id, username: updatedUser.username },
+      JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    res.json({ ok: true, token, user: updatedUser });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al actualizar el usuario" });
+  }
+});
+
 // Actualizar mi portafolio (desde Modo Estudio)
 app.put("/api/portfolios/me", requireAuth, async (req, res) => {
   const {

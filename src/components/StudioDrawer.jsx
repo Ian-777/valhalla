@@ -1,3 +1,5 @@
+import { useState, useEffect } from "react";
+
 import {
   SlidersHorizontal,
   X,
@@ -26,6 +28,7 @@ export default function StudioDrawer({
   onAddProject,
   onDeleteProject,
   onMoveProject,
+  onUpdateUsername,
   user,
   onOpenAuth,
   onSave,
@@ -34,6 +37,12 @@ export default function StudioDrawer({
   onUploadImage,
 }) {
   const project = profile.projects[activeProjectIndex] || profile.projects[0];
+
+  const [newUsername, setNewUsername] = useState(user?.username || "");
+
+  useEffect(() => {
+    setNewUsername(user?.username || "");
+  }, [user?.username]);
 
   const updateProject = (patch) => {
     const updated = profile.projects.map((p, i) =>
@@ -724,6 +733,31 @@ export default function StudioDrawer({
           <div className="mt-auto pt-4 border-t border-white/10 space-y-2.5">
             {user ? (
               <>
+                <div className="space-y-1.5 pb-2">
+                  <label className="text-[11px] text-zinc-400">
+                    Tu URL pública (valhalla-studio-app.netlify.app/...)
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={newUsername}
+                      onChange={(e) => setNewUsername(e.target.value)}
+                      placeholder="tu-usuario"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono focus:outline-none focus:border-[var(--accent)]"
+                    />
+                    <button
+                      type="button"
+                      disabled={
+                        !newUsername.trim() ||
+                        newUsername.trim().toLowerCase() === user.username
+                      }
+                      onClick={() => onUpdateUsername(newUsername)}
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium disabled:opacity-30 cursor-pointer"
+                    >
+                      Cambiar
+                    </button>
+                  </div>
+                </div>
                 <button
                   onClick={onSave}
                   disabled={saving}

@@ -159,6 +159,21 @@ export default function App() {
     }
   };
 
+  const handleUpdateUsername = async (newUsername) => {
+    if (!token) return;
+    try {
+      const data = await api.updateUsername(token, newUsername);
+      setToken(data.token);
+      setUser(data.user);
+      localStorage.setItem("valhalla_token", data.token);
+      localStorage.setItem("valhalla_user", JSON.stringify(data.user));
+      showToast(`Tu URL ahora es /${data.user.username}`);
+      window.location.href = `/${data.user.username}`;
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
+
   const handleLogout = () => {
     setToken(null);
     setUser(null);
@@ -823,6 +838,7 @@ export default function App() {
         onAddProject={handleAddProject}
         onDeleteProject={handleDeleteProject}
         onMoveProject={handleMoveProject}
+        onUpdateUsername={handleUpdateUsername}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSave={handleSave}
