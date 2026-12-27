@@ -359,12 +359,12 @@ export default function App() {
                 /{user.username}
               </a>
             )}
-            {(!pathUsername || (user && user.username === pathUsername)) && (
+            {(!user || user.username === pathUsername) && (
               <button
                 onClick={() => setStudioOpen(true)}
                 className="hover:text-[var(--accent)] transition cursor-pointer"
               >
-                {user ? "Editar" : "Crear el mío"}
+                {user ? "Editar" : "Iniciar sesión"}
               </button>
             )}
           </nav>
@@ -583,7 +583,7 @@ export default function App() {
         </div>
       </section>
 
-      {(!pathUsername || (user && user.username === pathUsername)) && (
+      {(!user || user.username === pathUsername) && (
       <StudioDrawer
         isOpen={studioOpen}
         onToggle={() => setStudioOpen((v) => !v)}
