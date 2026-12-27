@@ -213,7 +213,8 @@ app.get("/api/portfolios/:username", async (req, res) => {
 
     const userId = userRows[0].id;
     const { rows: portfolioRows } = await pool.query(
-      `SELECT brand_name, name, role, headline, subheadline, theme, email, socials
+      `SELECT brand_name, name, role, headline, subheadline, theme, email, socials,
+              cv_url, video_url, experience, education, extra_links
        FROM portfolios WHERE user_id = $1`,
       [userId]
     );
@@ -236,7 +237,20 @@ app.get("/api/portfolios/:username", async (req, res) => {
 
 // Actualizar mi portafolio (desde Modo Estudio)
 app.put("/api/portfolios/me", requireAuth, async (req, res) => {
-  const { name, role, headline, subheadline, theme, email, socials } = req.body;
+  const {
+    name,
+    role,
+    headline,
+    subheadline,
+    theme,
+    email,
+    socials,
+    cv_url,
+    video_url,
+    experience,
+    education,
+    extra_links,
+  } = req.body;
   try {
     const { rows } = await pool.query(
       `UPDATE portfolios
@@ -247,10 +261,29 @@ app.put("/api/portfolios/me", requireAuth, async (req, res) => {
            theme = COALESCE($5, theme),
            email = COALESCE($6, email),
            socials = COALESCE($7, socials),
+           cv_url = COALESCE($8, cv_url),
+           video_url = COALESCE($9, video_url),
+           experience = COALESCE($10, experience),
+           education = COALESCE($11, education),
+           extra_links = COALESCE($12, extra_links),
            updated_at = NOW()
-       WHERE user_id = $8
+       WHERE user_id = $13
        RETURNING *`,
-      [name, role, headline, subheadline, theme, email, socials, req.user.id]
+      [
+        name,
+        role,
+        headline,
+        subheadline,
+        theme,
+        email,
+        socials,
+        cv_url,
+        video_url,
+        experience ? JSON.stringify(experience) : null,
+        education ? JSON.stringify(education) : null,
+        extra_links ? JSON.stringify(extra_links) : null,
+        req.user.id,
+      ]
     );
     res.json({ ok: true, portfolio: rows[0] });
   } catch (err) {

@@ -7,6 +7,11 @@ import {
   MessageCircle,
   ChevronLeft,
   ChevronRight,
+  FileDown,
+  Briefcase,
+  GraduationCap,
+  ExternalLink,
+  Play,
 } from "lucide-react";
 import { initialProfile } from "./data/profile";
 import HeroCanvas from "./components/HeroCanvas";
@@ -37,6 +42,27 @@ const InstagramIcon = () => (
     <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
   </svg>
 );
+
+function getVideoEmbedUrl(url) {
+  if (!url) return null;
+  try {
+    const u = new URL(url.trim());
+    if (u.hostname.includes("youtu.be")) {
+      return `https://www.youtube.com/embed/${u.pathname.replace("/", "")}`;
+    }
+    if (u.hostname.includes("youtube.com")) {
+      const id = u.searchParams.get("v");
+      if (id) return `https://www.youtube.com/embed/${id}`;
+      if (u.pathname.includes("/embed/")) return url;
+    }
+    if (u.hostname.includes("loom.com") && u.pathname.includes("/share/")) {
+      return url.replace("/share/", "/embed/");
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 export default function App() {
   const [profile, setProfile] = useState(initialProfile);
@@ -83,6 +109,11 @@ export default function App() {
           theme: data.theme || prev.theme,
           email: data.email || prev.email,
           socials: data.socials || prev.socials,
+          cvUrl: data.cv_url || "",
+          videoUrl: data.video_url || "",
+          experience: Array.isArray(data.experience) ? data.experience : [],
+          education: Array.isArray(data.education) ? data.education : [],
+          extraLinks: Array.isArray(data.extra_links) ? data.extra_links : [],
           // Si el usuario aún no tiene proyectos en DB, mantenemos el de ejemplo para que el mockup no quede vacío
           projects:
             data.projects && data.projects.length > 0
@@ -238,6 +269,11 @@ export default function App() {
         theme: profile.theme,
         email: profile.email,
         socials: profile.socials,
+        cv_url: profile.cvUrl || "",
+        video_url: profile.videoUrl || "",
+        experience: profile.experience || [],
+        education: profile.education || [],
+        extra_links: profile.extraLinks || [],
       });
 
       const current = profile.projects[activeProjectIndex];
@@ -582,6 +618,133 @@ export default function App() {
           <XRayMockup project={project} />
         </div>
       </section>
+
+      {/* Video de presentación (solo si hay URL válida) */}
+      {getVideoEmbedUrl(profile.videoUrl) && (
+        <section className="max-w-4xl mx-auto px-6 py-16 border-t border-white/5">
+          <div className="flex items-center gap-2 mb-6">
+            <Play size={16} className="text-[var(--accent)]" />
+            <span className="text-xs font-mono uppercase tracking-widest text-[var(--accent)]">
+              Video de presentación
+            </span>
+          </div>
+          <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/10 bg-black shadow-2xl">
+            <iframe
+              src={getVideoEmbedUrl(profile.videoUrl)}
+              title={`Presentación de ${profile.name}`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="w-full h-full"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Footer tipo CV */}
+      <footer className="border-t border-white/10 bg-[#070709]/80 mt-12">
+        <div className="max-w-6xl mx-auto px-6 py-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
+          {/* Columna 1: Marca + CV */}
+          <div className="space-y-4">
+            <div>
+              <span className="font-bold tracking-widest text-sm text-[var(--accent)]">
+                {profile.brandName}
+              </span>
+              <p className="text-sm text-zinc-300 mt-1">{profile.name}</p>
+              <p className="text-xs text-zinc-500 mt-0.5">{profile.email}</p>
+            </div>
+            {profile.cvUrl && (
+              <a
+                href={profile.cvUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)] text-black font-semibold text-xs hover:opacity-90 transition"
+              >
+                <FileDown size={14} />
+                Descargar CV
+              </a>
+            )}
+          </div>
+
+          {/* Columna 2: Experiencia */}
+          <div className="space-y-3">
+            <h4 className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-zinc-400">
+              <Briefcase size={13} className="text-[var(--accent)]" />
+              Experiencia
+            </h4>
+            {(profile.experience || []).length > 0 ? (
+              <ul className="space-y-2.5">
+                {profile.experience.map((item, i) => (
+                  <li key={i} className="text-xs">
+                    <p className="text-zinc-200 font-medium">{item.role}</p>
+                    <p className="text-zinc-500">
+                      {item.company}
+                      {item.period ? ` · ${item.period}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-zinc-600">Sin registros aún.</p>
+            )}
+          </div>
+
+          {/* Columna 3: Estudios */}
+          <div className="space-y-3">
+            <h4 className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-zinc-400">
+              <GraduationCap size={13} className="text-[var(--accent)]" />
+              Estudios
+            </h4>
+            {(profile.education || []).length > 0 ? (
+              <ul className="space-y-2.5">
+                {profile.education.map((item, i) => (
+                  <li key={i} className="text-xs">
+                    <p className="text-zinc-200 font-medium">{item.title}</p>
+                    <p className="text-zinc-500">
+                      {item.institution}
+                      {item.year ? ` · ${item.year}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-zinc-600">Sin registros aún.</p>
+            )}
+          </div>
+
+          {/* Columna 4: Referencias y vínculos */}
+          <div className="space-y-3">
+            <h4 className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-zinc-400">
+              <ExternalLink size={13} className="text-[var(--accent)]" />
+              Vínculos y referencias
+            </h4>
+            {(profile.extraLinks || []).length > 0 ? (
+              <ul className="space-y-2">
+                {profile.extraLinks.map((item, i) => (
+                  <li key={i}>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-zinc-300 hover:text-[var(--accent)] transition inline-flex items-center gap-1.5"
+                    >
+                      {item.label}
+                      <ExternalLink size={11} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-zinc-600">Sin vínculos adicionales.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="border-t border-white/5 py-5 text-center text-[11px] text-zinc-600">
+          Hecho en{" "}
+          <span className="text-[var(--accent)] font-medium">Valhalla</span> ·{" "}
+          {new Date().getFullYear()}
+        </div>
+      </footer>
 
       {(!user || user.username === pathUsername) && (
       <StudioDrawer
