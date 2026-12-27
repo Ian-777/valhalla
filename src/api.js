@@ -24,6 +24,18 @@ export const api = {
     return data;
   },
 
+  async loginWithGoogle(credential) {
+    const res = await fetch(`${API_URL}/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential }),
+    });
+    const data = await res.json();
+    if (!res.ok)
+      throw new Error(data.error || "Error al iniciar sesión con Google");
+    return data;
+  },
+
   async getPortfolio(username) {
     const res = await fetch(`${API_URL}/portfolios/${username}`);
     const data = await res.json();
@@ -70,16 +82,6 @@ export const api = {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Error al actualizar proyecto");
-    return data;
-  },
-
-  async deleteProject(token, projectId) {
-    const res = await fetch(`${API_URL}/projects/${projectId}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Error al eliminar proyecto");
     return data;
   },
 

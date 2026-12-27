@@ -7,6 +7,7 @@ import { pool } from "./db.js";
 import multer from "multer";
 import path from "path";
 import { Storage } from "@google-cloud/storage";
+import { OAuth2Client } from "google-auth-library";
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ const upload = multer({
 });
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Middleware de autenticación
 const requireAuth = (req, res, next) => {
@@ -116,6 +118,85 @@ app.post("/api/auth/login", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Error al iniciar sesión" });
+  }
+});
+
+// Login / Registro con Google (OAuth 2.0)
+app.post("/api/auth/google", async (req, res) => {
+  const { credential } = req.body;
+  if (!credential) {
+    return res.status(400).json({ error: "Falta el token de Google" });
+  }
+
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    const email = payload.email?.toLowerCase().trim();
+    const name = payload.name || email.split("@")[0];
+
+    if (!email) {
+      return res
+        .status(400)
+        .json({ error: "Google no devolvió un correo válido" });
+    }
+
+    // 1. Buscar si el usuario ya existe por correo
+    let { rows } = await pool.query(
+      `SELECT id, username, email FROM users WHERE email = $1`,
+      [email]
+    );
+    let user = rows[0];
+
+    // 2. Si no existe, crearlo en users y su portafolio inicial en portfolios
+    if (!user) {
+      const baseUsername = email
+        .split("@")[0]
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]/g, "");
+
+      let username = baseUsername || "usuario";
+      let counter = 1;
+
+      while (true) {
+        const exists = await pool.query(
+          `SELECT 1 FROM users WHERE username = $1`,
+          [username]
+        );
+        if (exists.rowCount === 0) break;
+        username = `${baseUsername}${counter}`;
+        counter++;
+      }
+
+      const { rows: userRows } = await pool.query(
+        `INSERT INTO users (username, email, password_hash)
+         VALUES ($1, $2, $3)
+         RETURNING id, username, email`,
+        [username, email, "GOOGLE_OAUTH"]
+      );
+      user = userRows[0];
+
+      await pool.query(
+        `INSERT INTO portfolios (user_id, name, email)
+         VALUES ($1, $2, $3)`,
+        [user.id, name, user.email]
+      );
+    }
+
+    // 3. Emitir el mismo JWT que ya usa tu login normal
+    const token = jwt.sign(
+      { id: user.id, username: user.username },
+      JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    res.json({ token, user });
+  } catch (err) {
+    console.error("Error en /api/auth/google:", err);
+    res.status(401).json({ error: "Token de Google inválido o expirado" });
   }
 });
 

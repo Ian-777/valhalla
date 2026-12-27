@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { GoogleLogin } from "@react-oauth/google";
 import { api } from "../api";
 
 export default function AuthModal({ isOpen, onClose, onSuccess }) {
@@ -125,6 +126,40 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
               : "Crear mi portafolio"}
           </button>
         </form>
+
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-white/10" />
+          <span className="text-[11px] uppercase tracking-wider text-zinc-500">
+            o continúa con
+          </span>
+          <div className="h-px flex-1 bg-white/10" />
+        </div>
+
+        <div className="flex justify-center">
+          <GoogleLogin
+            onSuccess={async (credentialResponse) => {
+              setError("");
+              setLoading(true);
+              try {
+                const data = await api.loginWithGoogle(
+                  credentialResponse.credential
+                );
+                onSuccess(data);
+                onClose();
+              } catch (err) {
+                setError(err.message);
+              } finally {
+                setLoading(false);
+              }
+            }}
+            onError={() => {
+              setError("No se pudo iniciar sesión con Google.");
+            }}
+            theme="filled_black"
+            shape="pill"
+            text="continue_with"
+          />
+        </div>
 
         <button
           onClick={() => {
