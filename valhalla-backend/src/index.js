@@ -6,7 +6,7 @@ import jwt from "jsonwebtoken";
 import { pool } from "./db.js";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
+import { Storage } from "@google-cloud/storage";
 
 dotenv.config();
 
@@ -14,24 +14,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Carpeta local para capturas subidas
-const UPLOADS_DIR = path.resolve("uploads");
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
-app.use("/uploads", express.static(UPLOADS_DIR));
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, UPLOADS_DIR),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || ".png";
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-    cb(null, unique);
-  },
-});
+const storage = new Storage();
+const bucketName = process.env.GCS_BUCKET_NAME;
+const bucket = bucketName ? storage.bucket(bucketName) : null;
 
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // Máximo 5 MB
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith("image/")) cb(null, true);
@@ -300,18 +288,39 @@ app.delete("/api/projects/:id", requireAuth, async (req, res) => {
   }
 });
 
-// Subir captura de proyecto
+// Subir captura de proyecto a Google Cloud Storage
 app.post(
   "/api/upload",
   requireAuth,
   upload.single("image"),
-  (req, res) => {
+  async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: "No se recibió ninguna imagen" });
     }
-    const baseUrl = `${req.protocol}://${req.get("host")}`;
-    const url = `${baseUrl}/uploads/${req.file.filename}`;
-    res.status(201).json({ ok: true, url });
+    if (!bucket) {
+      return res
+        .status(500)
+        .json({ error: "Falta configurar GCS_BUCKET_NAME en el servidor" });
+    }
+
+    try {
+      const ext = path.extname(req.file.originalname) || ".png";
+      const fileName = `valhalla/${req.user.username}/${Date.now()}-${Math.round(
+        Math.random() * 1e9
+      )}${ext}`;
+      const blob = bucket.file(fileName);
+
+      await blob.save(req.file.buffer, {
+        contentType: req.file.mimetype,
+        resumable: false,
+      });
+
+      const publicUrl = `https://storage.googleapis.com/${bucketName}/${fileName}`;
+      res.status(201).json({ ok: true, url: publicUrl });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: "Error al subir la imagen a la nube" });
+    }
   }
 );
 

@@ -237,12 +237,14 @@ export default function App() {
                 /{user.username}
               </a>
             )}
-            <button
-              onClick={() => setStudioOpen(true)}
-              className="hover:text-[var(--accent)] transition cursor-pointer"
-            >
-              {user ? "Editar" : "Crear el mío"}
-            </button>
+            {(!pathUsername || (user && user.username === pathUsername)) && (
+              <button
+                onClick={() => setStudioOpen(true)}
+                className="hover:text-[var(--accent)] transition cursor-pointer"
+              >
+                {user ? "Editar" : "Crear el mío"}
+              </button>
+            )}
           </nav>
         </div>
       </header>
@@ -402,6 +404,7 @@ export default function App() {
         </div>
       </section>
 
+      {(!pathUsername || (user && user.username === pathUsername)) && (
       <StudioDrawer
         isOpen={studioOpen}
         onToggle={() => setStudioOpen((v) => !v)}
@@ -414,6 +417,7 @@ export default function App() {
         saving={saving}
         onUploadImage={handleUploadImage}
       />
+      )}
 
       <AuthModal
         isOpen={authOpen}

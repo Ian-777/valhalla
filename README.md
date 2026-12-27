@@ -25,3 +25,6 @@ Cada usuario cuenta con un enlace público propio (`/:username`), personalizaci�
 ```text
 ├── valhalla/           # Frontend (React + Vite)
 └── valhalla-backend/   # Backend (Node.js + Express)
+
+Licencia
+Proyecto desarrollado por Ian Fernando Devia Vega.
