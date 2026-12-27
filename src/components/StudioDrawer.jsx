@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+
+import { QRCodeCanvas } from "qrcode.react";
 
 import {
   SlidersHorizontal,
@@ -11,6 +13,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Copy,
+  QrCode,
+  Download,
 } from "lucide-react";
 
 const THEMES = [
@@ -42,6 +46,20 @@ export default function StudioDrawer({
 
   const [newUsername, setNewUsername] = useState(user?.username || "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const [showQr, setShowQr] = useState(false);
+  const qrRef = useRef(null);
+
+  const handleDownloadQr = () => {
+    const canvas = qrRef.current?.querySelector("canvas");
+    if (!canvas) return;
+    const url = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `valhalla-qr-${user.username}.png`;
+    link.click();
+    onShowToast?.("QR descargado en PNG");
+  };
 
   useEffect(() => {
     setNewUsername(user?.username || "");
@@ -836,7 +854,45 @@ export default function StudioDrawer({
                     >
                       <Copy size={12} />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowQr((v) => !v)}
+                      className={`p-1 rounded hover:bg-white/10 transition cursor-pointer ${
+                        showQr
+                          ? "text-[var(--accent)] bg-white/10"
+                          : "hover:text-[var(--accent)]"
+                      }`}
+                      title="Ver / Descargar QR"
+                    >
+                      <QrCode size={12} />
+                    </button>
                   </div>
+
+                  {showQr && (
+                  <div className="mt-2 p-3 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col items-center gap-3">
+                    <div
+                      ref={qrRef}
+                      className="p-2.5 bg-white rounded-xl shadow-md"
+                    >
+                      <QRCodeCanvas
+                        value={`${window.location.origin}/${user.username}`}
+                        size={140}
+                        bgColor="#ffffff"
+                        fgColor="#09090b"
+                        level="H"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleDownloadQr}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent)] text-black font-semibold text-xs hover:opacity-90 transition cursor-pointer"
+                    >
+                      <Download size={13} />
+                      Descargar QR (PNG)
+                    </button>
+                  </div>
+                )}
+                
                   <button
                     onClick={onLogout}
                     className="flex items-center gap-1 hover:text-red-400 transition cursor-pointer"
