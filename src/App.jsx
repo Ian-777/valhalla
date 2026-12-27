@@ -364,11 +364,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-grid text-[#f4f4f0] selection:bg-[var(--accent)] selection:text-black">
+    <div className="min-h-screen overflow-x-hidden bg-grid text-[#f4f4f0] selection:bg-[var(--accent)] selection:text-black">
       {/* Navbar */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-[#09090b]/70 border-b border-white/5">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <svg
               width="24"
               height="24"
@@ -396,11 +396,16 @@ export default function App() {
             <span className="font-bold tracking-widest text-sm text-[var(--accent)]">
               {profile.brandName}
             </span>
-            <span className="text-white/20">/</span>
-            <span className="text-sm text-zinc-300">{profile.name}</span>
+            <span className="hidden sm:inline text-white/20">/</span>
+            <span className="hidden sm:inline text-sm text-zinc-300 truncate">
+              {profile.name}
+            </span>
           </div>
-          <nav className="flex items-center gap-6 text-sm text-zinc-400">
-            <a href="#proyectos" className="hover:text-white transition">
+          <nav className="flex items-center gap-2.5 sm:gap-5 text-xs sm:text-sm text-zinc-400 shrink-0">
+            <a
+              href="#proyectos"
+              className="hidden sm:inline hover:text-white transition"
+            >
               Proyectos
             </a>
             <button
@@ -421,7 +426,7 @@ export default function App() {
             {user && (
               <a
                 href={`/${user.username}`}
-                className="text-xs font-mono px-3 py-1 rounded-full bg-white/5 border border-white/10 hover:border-[var(--accent)] text-zinc-200 transition"
+                className="hidden md:inline text-xs font-mono px-3 py-1 rounded-full bg-white/5 border border-white/10 hover:border-[var(--accent)] text-zinc-200 transition"
               >
                 /{user.username}
               </a>
@@ -439,15 +444,15 @@ export default function App() {
       </header>
 
       {/* Hero */}
-      <section className="max-w-6xl mx-auto px-6 py-16 md:py-24 grid md:grid-cols-2 gap-12 items-center">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 md:py-24 grid md:grid-cols-2 gap-8 md:gap-12 items-center">
         <div>
-          <span className="inline-block px-3 py-1 rounded-full text-xs font-mono border border-white/10 bg-white/[0.03] text-[var(--accent)] mb-6">
+          <span className="inline-block px-3 py-1 rounded-full text-[11px] sm:text-xs font-mono border border-white/10 bg-white/[0.03] text-[var(--accent)] mb-4 sm:mb-6">
             {profile.role}
           </span>
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.05] whitespace-pre-line mb-6">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight leading-[1.05] whitespace-pre-line mb-4 sm:mb-6">
             {profile.headline}
           </h1>
-          <p className="text-zinc-400 text-lg leading-relaxed max-w-lg mb-8">
+          <p className="text-zinc-400 text-base sm:text-lg leading-relaxed max-w-lg mb-6 sm:mb-8">
             {profile.subheadline}
           </p>
           <div className="flex flex-wrap gap-4">
@@ -531,7 +536,7 @@ export default function App() {
       {/* Showcase Proyecto con Lente de Rayos X */}
       <section
         id="proyectos"
-        className="max-w-6xl mx-auto px-6 py-20 border-t border-white/5"
+        className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20 border-t border-white/5"
       >
         {profile.projects.length > 1 && (
           <div className="flex items-center justify-between mb-8">
@@ -579,13 +584,17 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid md:grid-cols-2 gap-16 items-center">
+        <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center">
           <div>
             <span className="text-xs font-mono uppercase tracking-widest text-[var(--accent)]">
               {project.badge}
             </span>
-            <h2 className="text-4xl font-bold mt-2 mb-4">{project.title}</h2>
-            <p className="text-zinc-400 text-lg mb-8">{project.summary}</p>
+            <h2 className="text-3xl sm:text-4xl font-bold mt-2 mb-3 sm:mb-4">
+              {project.title}
+            </h2>
+            <p className="text-zinc-400 text-base sm:text-lg mb-6 sm:mb-8">
+              {project.summary}
+            </p>
 
             {/* Botones opcionales de tiendas */}
             {(project.storeLinks?.playStore || project.storeLinks?.appStore) && (
