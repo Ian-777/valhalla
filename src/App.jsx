@@ -1,0 +1,425 @@
+import { useState, useEffect } from "react";
+import { Globe, Smartphone } from "lucide-react";
+import { initialProfile } from "./data/profile";
+import HeroCanvas from "./components/HeroCanvas";
+import XRayMockup from "./components/XRayMockup";
+import StudioDrawer from "./components/StudioDrawer";
+import { api } from "./api";
+import AuthModal from "./components/AuthModal";
+
+const GithubIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+    <path d="M9 18c-4.51 2-5-2-7-2" />
+  </svg>
+);
+
+const LinkedinIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+    <rect width="4" height="12" x="2" y="9" />
+    <circle cx="4" cy="4" r="2" />
+  </svg>
+);
+
+const InstagramIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+  </svg>
+);
+
+export default function App() {
+  const [profile, setProfile] = useState(initialProfile);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [activeFeature, setActiveFeature] = useState(
+    initialProfile.projects[0].features[0].id
+  );
+
+  const [token, setToken] = useState(() => localStorage.getItem("valhalla_token"));
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem("valhalla_user");
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [authOpen, setAuthOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [loadingPortfolio, setLoadingPortfolio] = useState(false);
+  const [notFound, setNotFound] = useState(false);
+
+  // Detecta si la URL es /:username (ej. /fernando)
+  const pathUsername = window.location.pathname
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+
+  useEffect(() => {
+    if (!pathUsername) return;
+
+    setLoadingPortfolio(true);
+    setNotFound(false);
+
+    api
+      .getPortfolio(pathUsername)
+      .then((data) => {
+        setProfile((prev) => ({
+          ...prev,
+          brandName: data.brand_name || prev.brandName,
+          name: data.name || prev.name,
+          role: data.role || prev.role,
+          headline: data.headline || prev.headline,
+          subheadline: data.subheadline || prev.subheadline,
+          theme: data.theme || prev.theme,
+          email: data.email || prev.email,
+          socials: data.socials || prev.socials,
+          // Si el usuario aún no tiene proyectos en DB, mantenemos el de ejemplo para que el mockup no quede vacío
+          projects:
+            data.projects && data.projects.length > 0
+              ? data.projects.map((p) => ({
+                  ...p,
+                  codeSnippet: p.code_snippet || prev.projects[0].codeSnippet,
+                  storeLinks: p.store_links || {},
+                  screenshots: Array.isArray(p.screenshots)
+                    ? p.screenshots
+                    : typeof p.screenshots === "string"
+                    ? JSON.parse(p.screenshots || "[]")
+                    : [],
+                  mockup: prev.projects[0].mockup,
+                }))
+              : prev.projects,
+        }));
+      })
+      .catch(() => {
+        setNotFound(true);
+      })
+      .finally(() => {
+        setLoadingPortfolio(false);
+      });
+  }, [pathUsername]);
+
+  const handleAuthSuccess = (data) => {
+    setToken(data.token);
+    setUser(data.user);
+    localStorage.setItem("valhalla_token", data.token);
+    localStorage.setItem("valhalla_user", JSON.stringify(data.user));
+  };
+
+  const handleLogout = () => {
+    setToken(null);
+    setUser(null);
+    localStorage.removeItem("valhalla_token");
+    localStorage.removeItem("valhalla_user");
+  };
+
+  const handleUploadImage = async (file) => {
+    if (!token) throw new Error("Inicia sesión para subir capturas");
+    return await api.uploadImage(token, file);
+  };
+
+  const handleSave = async () => {
+    if (!token) return setAuthOpen(true);
+    setSaving(true);
+    try {
+      await api.savePortfolio(token, {
+        name: profile.name,
+        role: profile.role,
+        headline: profile.headline,
+        subheadline: profile.subheadline,
+        theme: profile.theme,
+        email: profile.email,
+        socials: profile.socials,
+      });
+
+      const current = profile.projects[0];
+      if (current) {
+        const projectPayload = {
+          title: current.title,
+          badge: current.badge,
+          summary: current.summary,
+          code_snippet: current.codeSnippet,
+          store_links: current.storeLinks,
+          // Por ahora guardamos solo URLs permanentes (no blob: locales)
+          screenshots: (current.screenshots || []).filter(
+            (url) => !url.startsWith("blob:")
+          ),
+          features: current.features,
+        };
+
+        if (typeof current.id === "number") {
+          await api.updateProject(token, current.id, projectPayload);
+        } else {
+          const { project: created } = await api.createProject(
+            token,
+            projectPayload
+          );
+          setProfile((prev) => ({
+            ...prev,
+            projects: [
+              {
+                ...current,
+                id: created.id,
+                slug: created.slug,
+              },
+              ...prev.projects.slice(1),
+            ],
+          }));
+        }
+      }
+
+      alert("Portafolio y proyecto guardados en Valhalla");
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Aplica el tema activo al elemento raíz
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", profile.theme);
+  }, [profile.theme]);
+
+  const updateProfile = (patch) =>
+    setProfile((prev) => ({ ...prev, ...patch }));
+
+  const project = profile.projects[0];
+
+  if (loadingPortfolio) {
+    return (
+      <div className="min-h-screen bg-[#09090b] text-[#f4f4f0] flex items-center justify-center">
+        <p className="font-mono text-sm text-[var(--accent)] animate-pulse">
+          Cargando portafolio de @{pathUsername}...
+        </p>
+      </div>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <div className="min-h-screen bg-[#09090b] text-[#f4f4f0] flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <span className="font-mono text-xs text-[var(--accent)]">404</span>
+        <h1 className="text-3xl font-bold">Portafolio no encontrado</h1>
+        <p className="text-zinc-400 text-sm max-w-md">
+          El usuario <span className="text-white">@{pathUsername}</span> aún no
+          ha creado su espacio en Valhalla.
+        </p>
+        <a
+          href="/"
+          className="mt-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-black font-semibold text-sm hover:opacity-90 transition"
+        >
+          Volver al inicio
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-grid text-[#f4f4f0] selection:bg-[var(--accent)] selection:text-black">
+      {/* Navbar */}
+      <header className="sticky top-0 z-30 backdrop-blur-md bg-[#09090b]/70 border-b border-white/5">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="font-bold tracking-widest text-sm text-[var(--accent)]">
+              {profile.brandName}
+            </span>
+            <span className="text-white/20">/</span>
+            <span className="text-sm text-zinc-300">{profile.name}</span>
+          </div>
+          <nav className="flex items-center gap-6 text-sm text-zinc-400">
+            <a href="#proyectos" className="hover:text-white transition">
+              Proyectos
+            </a>
+            {user && (
+              <a
+                href={`/${user.username}`}
+                className="text-xs font-mono px-3 py-1 rounded-full bg-white/5 border border-white/10 hover:border-[var(--accent)] text-zinc-200 transition"
+              >
+                /{user.username}
+              </a>
+            )}
+            <button
+              onClick={() => setStudioOpen(true)}
+              className="hover:text-[var(--accent)] transition cursor-pointer"
+            >
+              {user ? "Editar" : "Crear el mío"}
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="max-w-6xl mx-auto px-6 py-16 md:py-24 grid md:grid-cols-2 gap-12 items-center">
+        <div>
+          <span className="inline-block px-3 py-1 rounded-full text-xs font-mono border border-white/10 bg-white/[0.03] text-[var(--accent)] mb-6">
+            {profile.role}
+          </span>
+          <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.05] whitespace-pre-line mb-6">
+            {profile.headline}
+          </h1>
+          <p className="text-zinc-400 text-lg leading-relaxed max-w-lg mb-8">
+            {profile.subheadline}
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <a
+              href="#proyectos"
+              className="px-6 py-3 rounded-full bg-[var(--accent)] text-black font-semibold text-sm hover:opacity-90 transition"
+            >
+              {profile.ctaPrimary}
+            </a>
+            <a
+              href={`mailto:${profile.email}`}
+              className="px-6 py-3 rounded-full border border-white/15 text-sm font-medium hover:bg-white/5 transition"
+            >
+              {profile.ctaSecondary}
+            </a>
+          </div>
+
+          {/* Redes sociales opcionales */}
+          <div className="flex items-center gap-4 mt-8">
+            {profile.socials?.github && (
+              <a
+                href={profile.socials.github}
+                target="_blank"
+                rel="noreferrer"
+                className="p-2.5 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:text-[var(--accent)] hover:border-[var(--accent)] transition"
+                aria-label="GitHub"
+              >
+                <GithubIcon/>
+              </a>
+            )}
+            {profile.socials?.linkedin && (
+              <a
+                href={profile.socials.linkedin}
+                target="_blank"
+                rel="noreferrer"
+                className="p-2.5 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:text-[var(--accent)] hover:border-[var(--accent)] transition"
+                aria-label="LinkedIn"
+              >
+                <LinkedinIcon/>
+              </a>
+            )}
+            {profile.socials?.instagram && (
+              <a
+                href={profile.socials.instagram}
+                target="_blank"
+                rel="noreferrer"
+                className="p-2.5 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:text-[var(--accent)] hover:border-[var(--accent)] transition"
+                aria-label="Instagram"
+              >
+                <InstagramIcon/>
+              </a>
+            )}
+            {profile.socials?.website && (
+              <a
+                href={profile.socials.website}
+                target="_blank"
+                rel="noreferrer"
+                className="p-2.5 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:text-[var(--accent)] hover:border-[var(--accent)] transition"
+                aria-label="Sitio web"
+              >
+                <Globe size={18} />
+              </a>
+            )}
+          </div>
+        </div>
+
+        <HeroCanvas theme={profile.theme} />
+      </section>
+
+      {/* Showcase Proyecto con Lente de Rayos X */}
+      <section
+        id="proyectos"
+        className="max-w-6xl mx-auto px-6 py-20 border-t border-white/5"
+      >
+        <div className="grid md:grid-cols-2 gap-16 items-center">
+          <div>
+            <span className="text-xs font-mono uppercase tracking-widest text-[var(--accent)]">
+              {project.badge}
+            </span>
+            <h2 className="text-4xl font-bold mt-2 mb-4">{project.title}</h2>
+            <p className="text-zinc-400 text-lg mb-8">{project.summary}</p>
+
+            {/* Botones opcionales de tiendas */}
+            {(project.storeLinks?.playStore || project.storeLinks?.appStore) && (
+              <div className="flex flex-wrap gap-3 mb-8">
+                {project.storeLinks?.playStore && (
+                  <a
+                    href={project.storeLinks.playStore}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/15 hover:border-[var(--accent)] text-sm font-medium transition"
+                  >
+                    <Smartphone size={16} className="text-[var(--accent)]" />
+                    Google Play
+                  </a>
+                )}
+                {project.storeLinks?.appStore && (
+                  <a
+                    href={project.storeLinks.appStore}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/15 hover:border-[var(--accent)] text-sm font-medium transition"
+                  >
+                    <Smartphone size={16} className="text-[var(--accent)]" />
+                    App Store
+                  </a>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {project.features.map((feat) => {
+                const isActive = activeFeature === feat.id;
+                return (
+                  <button
+                    key={feat.id}
+                    onClick={() => setActiveFeature(feat.id)}
+                    className={`w-full text-left p-4 rounded-2xl border transition cursor-pointer ${
+                      isActive
+                        ? "border-[var(--accent)]/50 bg-white/[0.04]"
+                        : "border-transparent hover:bg-white/[0.02]"
+                    }`}
+                  >
+                    <h3
+                      className={`font-semibold text-sm ${
+                        isActive ? "text-[var(--accent)]" : "text-zinc-200"
+                      }`}
+                    >
+                      {feat.title}
+                    </h3>
+                    {isActive && (
+                      <p className="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+                        {feat.desc}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <XRayMockup project={project} />
+        </div>
+      </section>
+
+      <StudioDrawer
+        isOpen={studioOpen}
+        onToggle={() => setStudioOpen((v) => !v)}
+        profile={profile}
+        onUpdate={updateProfile}
+        user={user}
+        onOpenAuth={() => setAuthOpen(true)}
+        onSave={handleSave}
+        onLogout={handleLogout}
+        saving={saving}
+        onUploadImage={handleUploadImage}
+      />
+
+      <AuthModal
+        isOpen={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onSuccess={handleAuthSuccess}
+      />
+    </div>
+  );
+}
