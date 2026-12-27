@@ -1,6 +1,6 @@
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:4000/api";
-  
+
 export const api = {
   async register({ username, email, password, name }) {
     const res = await fetch(`${API_URL}/auth/register`, {
@@ -70,6 +70,16 @@ export const api = {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Error al actualizar proyecto");
+    return data;
+  },
+
+  async deleteProject(token, projectId) {
+    const res = await fetch(`${API_URL}/projects/${projectId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Error al eliminar proyecto");
     return data;
   },
 

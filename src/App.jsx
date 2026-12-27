@@ -135,15 +135,72 @@ export default function App() {
 
   const handleShare = async () => {
     const url = `${window.location.origin}/${pathUsername}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      prompt("Copia tu enlace:", url);
+
+    // 1. En celulares compatibles, abre el menú nativo de compartir
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${profile.name} | Valhalla`,
+          url,
+        });
+        return;
+      } catch {
+        // Si el usuario cancela, no mostramos error
+      }
     }
+
+    // 2. Copiado moderno al portapapeles
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        return;
+      } catch {
+        // Continúa al fallback clásico
+      }
+    }
+
+    // 3. Fallback clásico (siempre funciona)
+    const input = document.createElement("textarea");
+    input.value = url;
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.appendChild(input);
+    input.select();
+    document.execCommand("copy");
+    document.body.removeChild(input);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleDeleteProject = async (index) => {
+    const target = profile.projects[index];
+    if (!target) return;
+
+    if (!window.confirm(`¿Eliminar el proyecto "${target.title || "sin título"}"?`)) {
+      return;
+    }
+
+    try {
+      // Si ya existe en PostgreSQL (id numérico), lo borra del backend
+      if (token && typeof target.id === "number") {
+        await api.deleteProject(token, target.id);
+      }
+
+      setProfile((prev) => {
+        const remaining = prev.projects.filter((_, i) => i !== index);
+        return {
+          ...prev,
+          projects: remaining.length > 0 ? remaining : [prev.projects[0]],
+        };
+      });
+      setActiveProjectIndex(0);
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+  
   const handleAddProject = () => {
     const newProject = {
       id: `temp-${Date.now()}`,
@@ -535,6 +592,7 @@ export default function App() {
         activeProjectIndex={activeProjectIndex}
         onSelectProject={setActiveProjectIndex}
         onAddProject={handleAddProject}
+        onDeleteProject={handleDeleteProject}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSave={handleSave}

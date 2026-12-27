@@ -22,6 +22,7 @@ export default function StudioDrawer({
   activeProjectIndex,
   onSelectProject,
   onAddProject,
+  onDeleteProject,
   user,
   onOpenAuth,
   onSave,
@@ -198,6 +199,14 @@ export default function StudioDrawer({
 
           {/* DETALLES DEL PROYECTO ACTIVO */}
           <div className="space-y-2 pt-2">
+            {profile.projects.length > 1 && (
+              <button
+                onClick={() => onDeleteProject(activeProjectIndex)}
+                className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 cursor-pointer pb-1"
+              >
+                <Trash2 size={12} /> Eliminar este proyecto
+              </button>
+            )}
             <label className="text-xs text-zinc-400">Etiqueta del proyecto</label>
             <input
               type="text"
