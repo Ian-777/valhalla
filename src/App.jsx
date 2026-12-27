@@ -369,6 +369,30 @@ export default function App() {
       <header className="sticky top-0 z-30 backdrop-blur-md bg-[#09090b]/70 border-b border-white/5">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 32 32"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="shrink-0"
+            >
+              <path
+                d="M5 7L16 25L27 7"
+                stroke="var(--accent)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M11 7L16 15.5L21 7"
+                stroke="var(--accent)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.45"
+              />
+            </svg>
             <span className="font-bold tracking-widest text-sm text-[var(--accent)]">
               {profile.brandName}
             </span>
