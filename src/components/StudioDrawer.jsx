@@ -298,12 +298,42 @@ export default function StudioDrawer({
               />
             </label>
             {project.screenshots?.length > 0 && (
-              <button
-                onClick={() => updateProject({ screenshots: [] })}
-                className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 cursor-pointer"
-              >
-                <Trash2 size={12} /> Limpiar capturas
-              </button>
+              <div className="space-y-2 pt-1">
+                <div className="grid grid-cols-3 gap-2">
+                  {project.screenshots.map((url, idx) => (
+                    <div
+                      key={idx}
+                      className="relative group rounded-lg overflow-hidden border border-white/10 aspect-square bg-black/40"
+                    >
+                      <img
+                        src={url}
+                        alt={`Captura ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateProject({
+                            screenshots: project.screenshots.filter(
+                              (_, i) => i !== idx
+                            ),
+                          })
+                        }
+                        className="absolute top-1 right-1 p-1 rounded-full bg-black/75 text-white hover:bg-red-500 transition cursor-pointer"
+                        title="Eliminar captura"
+                      >
+                        <X size={11} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={() => updateProject({ screenshots: [] })}
+                  className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                >
+                  <Trash2 size={12} /> Limpiar capturas
+                </button>
+              </div>
             )}
           </div>
 
@@ -678,7 +708,13 @@ export default function StudioDrawer({
                   {saving ? "Guardando..." : "Guardar cambios"}
                 </button>
                 <div className="flex items-center justify-between text-[11px] text-zinc-400 px-1">
-                  <span>@{user.username}</span>
+                  <a
+                    href={`/${user.username}`}
+                    className="hover:text-[var(--accent)] transition font-mono"
+                    title="Abrir mi URL pública"
+                  >
+                    /{user.username}
+                  </a>
                   <button
                     onClick={onLogout}
                     className="flex items-center gap-1 hover:text-red-400 transition cursor-pointer"

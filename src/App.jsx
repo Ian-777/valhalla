@@ -79,6 +79,13 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [toast, setToast] = useState(null); // { message, type: 'success' | 'error' }
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3200);
+  };
+
   const [loadingPortfolio, setLoadingPortfolio] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [activeProjectIndex, setActiveProjectIndex] = useState(0);
@@ -228,7 +235,7 @@ export default function App() {
       });
       setActiveProjectIndex(0);
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, "error");
     }
   };
   
@@ -309,9 +316,9 @@ export default function App() {
         }
       }
 
-      alert("Portafolio y proyecto guardados en Valhalla");
+      showToast("Portafolio y proyecto guardados en Valhalla");
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, "error");
     } finally {
       setSaving(false);
     }
@@ -763,6 +770,18 @@ export default function App() {
         saving={saving}
         onUploadImage={handleUploadImage}
       />
+      )}
+
+      {toast && (
+        <div
+          className={`fixed bottom-6 left-6 z-[70] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl backdrop-blur-md transition ${
+            toast.type === "error"
+              ? "bg-red-500/15 border-red-500/30 text-red-300"
+              : "bg-[#121215]/95 border-[var(--accent)]/40 text-[var(--accent)]"
+          }`}
+        >
+          {toast.message}
+        </div>
       )}
 
       <AuthModal
