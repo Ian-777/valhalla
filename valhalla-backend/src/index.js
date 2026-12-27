@@ -212,9 +212,15 @@ app.get("/api/portfolios/:username", async (req, res) => {
     }
 
     const userId = userRows[0].id;
+    // Incrementar contador de visitas
+    await pool.query(
+      `UPDATE portfolios SET views = COALESCE(views, 0) + 1 WHERE user_id = $1`,
+      [userId]
+    );
+
     const { rows: portfolioRows } = await pool.query(
       `SELECT brand_name, name, role, headline, subheadline, theme, email, socials,
-              cv_url, video_url, experience, education, extra_links
+              cv_url, video_url, experience, education, extra_links, views, cv_downloads
        FROM portfolios WHERE user_id = $1`,
       [userId]
     );
@@ -281,6 +287,25 @@ app.put("/api/auth/username", requireAuth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Error al actualizar el usuario" });
+  }
+});
+
+// Registrar clic en Descargar CV
+app.post("/api/portfolios/:username/cv-download", async (req, res) => {
+  try {
+    const { rowCount } = await pool.query(
+      `UPDATE portfolios
+       SET cv_downloads = COALESCE(cv_downloads, 0) + 1
+       WHERE user_id = (SELECT id FROM users WHERE username = $1)`,
+      [req.params.username.toLowerCase()]
+    );
+    if (rowCount === 0) {
+      return res.status(404).json({ error: "Portafolio no encontrado" });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al registrar descarga" });
   }
 });
 

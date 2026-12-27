@@ -762,6 +762,24 @@ export default function StudioDrawer({
           <div className="mt-auto pt-4 border-t border-white/10 space-y-2.5">
             {user ? (
               <>
+              <div className="grid grid-cols-2 gap-2 pb-2">
+                  <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-center">
+                    <p className="text-lg font-bold text-[var(--accent)]">
+                      {profile.views ?? 0}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Visitas
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-center">
+                    <p className="text-lg font-bold text-[var(--accent)]">
+                      {profile.cvDownloads ?? 0}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Descargas CV
+                    </p>
+                  </div>
+                </div>
                 <div className="space-y-1.5 pb-2">
                   <label className="text-[11px] text-zinc-400">
                     Tu URL pública (valhalla-studio-app.netlify.app/...)

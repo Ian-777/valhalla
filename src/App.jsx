@@ -121,6 +121,8 @@ export default function App() {
           experience: Array.isArray(data.experience) ? data.experience : [],
           education: Array.isArray(data.education) ? data.education : [],
           extraLinks: Array.isArray(data.extra_links) ? data.extra_links : [],
+          views: data.views || 0,
+          cvDownloads: data.cv_downloads || 0,
           // Si el usuario aún no tiene proyectos en DB, mantenemos el de ejemplo para que el mockup no quede vacío
           projects:
             data.projects && data.projects.length > 0
@@ -738,6 +740,13 @@ export default function App() {
                 href={profile.cvUrl}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => {
+                  api.trackCvDownload(pathUsername);
+                  setProfile((prev) => ({
+                    ...prev,
+                    cvDownloads: (prev.cvDownloads || 0) + 1,
+                  }));
+                }}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)] text-black font-semibold text-xs hover:opacity-90 transition"
               >
                 <FileDown size={14} />

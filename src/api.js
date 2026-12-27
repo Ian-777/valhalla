@@ -51,6 +51,16 @@ export const api = {
     return data;
   },
 
+  async trackCvDownload(username) {
+    try {
+      await fetch(`${API_URL}/portfolios/${username}/cv-download`, {
+        method: "POST",
+      });
+    } catch {
+      // No bloquear la descarga si falla el conteo
+    }
+  },
+
   async getPortfolio(username) {
     const res = await fetch(`${API_URL}/portfolios/${username}`);
     const data = await res.json();
