@@ -39,10 +39,16 @@ export default function StudioDrawer({
   const project = profile.projects[activeProjectIndex] || profile.projects[0];
 
   const [newUsername, setNewUsername] = useState(user?.username || "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     setNewUsername(user?.username || "");
   }, [user?.username]);
+
+  // Si cambias de proyecto, se reinicia la confirmación
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [activeProjectIndex]);
 
   const updateProject = (patch) => {
     const updated = profile.projects.map((p, i) =>
@@ -233,12 +239,35 @@ export default function StudioDrawer({
                     Después <ArrowRight size={12} />
                   </button>
                 </div>
-                <button
-                  onClick={() => onDeleteProject(activeProjectIndex)}
-                  className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 cursor-pointer"
-                >
-                  <Trash2 size={12} /> Eliminar
-                </button>
+                {confirmDelete ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDeleteProject(activeProjectIndex);
+                        setConfirmDelete(false);
+                      }}
+                      className="px-2 py-1 rounded-lg bg-red-500 text-white text-[11px] font-medium hover:bg-red-600 transition cursor-pointer"
+                    >
+                      ¿Confirmar?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="px-2 py-1 rounded-lg bg-white/10 text-zinc-300 text-[11px] hover:bg-white/20 transition cursor-pointer"
+                    >
+                      No
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                  >
+                    <Trash2 size={12} /> Eliminar
+                  </button>
+                )}
               </div>
             )}
             <label className="text-xs text-zinc-400">Etiqueta del proyecto</label>
