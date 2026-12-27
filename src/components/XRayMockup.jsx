@@ -8,11 +8,25 @@ export default function XRayMockup({ project }) {
   const screenshots = project.screenshots || [];
   const hasScreenshots = screenshots.length > 0;
 
+  const updatePos = (clientX, clientY, target) => {
+    const rect = target.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
+    setPos({
+      x: Math.max(0, Math.min(100, x)),
+      y: Math.max(0, Math.min(100, y)),
+      active: true,
+    });
+  };
+
   const handleMouseMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    setPos({ x, y, active: true });
+    updatePos(e.clientX, e.clientY, e.currentTarget);
+  };
+
+  const handleTouchMove = (e) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    updatePos(touch.clientX, touch.clientY, e.currentTarget);
   };
 
   const prevImg = (e) => {
@@ -36,9 +50,12 @@ export default function XRayMockup({ project }) {
 
         {/* Pantalla interior */}
         <div
-          className="relative w-full h-[560px] rounded-[2.3rem] bg-[#0e0e11] overflow-hidden cursor-none select-none border border-black"
+          className="relative w-full h-[560px] rounded-[2.3rem] bg-[#0e0e11] overflow-hidden cursor-none select-none border border-black touch-none"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setPos((p) => ({ ...p, active: false }))}
+          onTouchStart={handleTouchMove}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={() => setPos((p) => ({ ...p, active: false }))}
         >
           {/* Dynamic Island */}
           <div className="absolute top-3 left-1/2 -translate-x-1/2 w-24 h-6 bg-black rounded-full z-20 pointer-events-none flex items-center justify-end pr-2 border border-white/10">
