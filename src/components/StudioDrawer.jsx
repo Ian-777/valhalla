@@ -10,6 +10,7 @@ import {
   Plus,
   ArrowLeft,
   ArrowRight,
+  Copy,
 } from "lucide-react";
 
 const THEMES = [
@@ -29,6 +30,7 @@ export default function StudioDrawer({
   onDeleteProject,
   onMoveProject,
   onUpdateUsername,
+  onShowToast,
   user,
   onOpenAuth,
   onSave,
@@ -814,13 +816,27 @@ export default function StudioDrawer({
                   {saving ? "Guardando..." : "Guardar cambios"}
                 </button>
                 <div className="flex items-center justify-between text-[11px] text-zinc-400 px-1">
-                  <a
-                    href={`/${user.username}`}
-                    className="hover:text-[var(--accent)] transition font-mono"
-                    title="Abrir mi URL pública"
-                  >
-                    /{user.username}
-                  </a>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`/${user.username}`}
+                      className="hover:text-[var(--accent)] transition font-mono"
+                      title="Abrir mi URL pública"
+                    >
+                      /{user.username}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/${user.username}`;
+                        navigator.clipboard.writeText(url);
+                        onShowToast?.("Enlace copiado al portapapeles");
+                      }}
+                      className="p-1 rounded hover:bg-white/10 hover:text-[var(--accent)] transition cursor-pointer"
+                      title="Copiar mi enlace"
+                    >
+                      <Copy size={12} />
+                    </button>
+                  </div>
                   <button
                     onClick={onLogout}
                     className="flex items-center gap-1 hover:text-red-400 transition cursor-pointer"

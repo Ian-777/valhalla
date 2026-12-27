@@ -848,6 +848,7 @@ export default function App() {
         onDeleteProject={handleDeleteProject}
         onMoveProject={handleMoveProject}
         onUpdateUsername={handleUpdateUsername}
+        onShowToast={showToast}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSave={handleSave}
