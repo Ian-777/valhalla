@@ -868,7 +868,15 @@ export default function StudioDrawer({
                     </button>
                   </div>
 
-                  {showQr && (
+                  <button
+                    onClick={onLogout}
+                    className="flex items-center gap-1 hover:text-red-400 transition cursor-pointer"
+                  >
+                    <LogOut size={12} /> Salir
+                  </button>
+                </div>
+
+                {showQr && (
                   <div className="mt-2 p-3 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col items-center gap-3">
                     <div
                       ref={qrRef}
@@ -892,14 +900,6 @@ export default function StudioDrawer({
                     </button>
                   </div>
                 )}
-                
-                  <button
-                    onClick={onLogout}
-                    className="flex items-center gap-1 hover:text-red-400 transition cursor-pointer"
-                  >
-                    <LogOut size={12} /> Salir
-                  </button>
-                </div>
               </>
             ) : (
               <button
