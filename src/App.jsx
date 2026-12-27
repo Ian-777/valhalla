@@ -1,5 +1,13 @@
 import { useState, useEffect } from "react";
-import { Globe, Smartphone, Share2, Check } from "lucide-react";
+import {
+  Globe,
+  Smartphone,
+  Share2,
+  Check,
+  MessageCircle,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { initialProfile } from "./data/profile";
 import HeroCanvas from "./components/HeroCanvas";
 import XRayMockup from "./components/XRayMockup";
@@ -331,6 +339,17 @@ export default function App() {
             >
               {profile.ctaSecondary}
             </a>
+            {profile.socials?.whatsapp && (
+              <a
+                href={`https://wa.me/${profile.socials.whatsapp.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[var(--accent)]/40 text-sm font-medium text-[var(--accent)] hover:bg-[var(--accent)]/10 transition"
+              >
+                <MessageCircle size={16} />
+                WhatsApp
+              </a>
+            )}
           </div>
 
           {/* Redes sociales opcionales */}
@@ -390,6 +409,52 @@ export default function App() {
         id="proyectos"
         className="max-w-6xl mx-auto px-6 py-20 border-t border-white/5"
       >
+        {profile.projects.length > 1 && (
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-2">
+              {profile.projects.map((p, i) => (
+                <button
+                  key={p.id || i}
+                  onClick={() => setActiveProjectIndex(i)}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    i === activeProjectIndex
+                      ? "w-8 bg-[var(--accent)]"
+                      : "w-2 bg-white/20 hover:bg-white/40"
+                  }`}
+                  aria-label={`Ver proyecto ${i + 1}`}
+                />
+              ))}
+              <span className="ml-2 text-xs font-mono text-zinc-500">
+                {activeProjectIndex + 1} / {profile.projects.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() =>
+                  setActiveProjectIndex((prev) =>
+                    prev === 0 ? profile.projects.length - 1 : prev - 1
+                  )
+                }
+                className="p-2 rounded-full bg-white/5 border border-white/10 hover:border-[var(--accent)] text-zinc-300 hover:text-[var(--accent)] transition cursor-pointer"
+                aria-label="Proyecto anterior"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                onClick={() =>
+                  setActiveProjectIndex((prev) =>
+                    prev === profile.projects.length - 1 ? 0 : prev + 1
+                  )
+                }
+                className="p-2 rounded-full bg-white/5 border border-white/10 hover:border-[var(--accent)] text-zinc-300 hover:text-[var(--accent)] transition cursor-pointer"
+                aria-label="Siguiente proyecto"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="grid md:grid-cols-2 gap-16 items-center">
           <div>
             <span className="text-xs font-mono uppercase tracking-widest text-[var(--accent)]">

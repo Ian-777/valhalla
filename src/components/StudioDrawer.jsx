@@ -376,6 +376,20 @@ export default function StudioDrawer({
               }
               className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:border-[var(--accent)]"
             />
+            <label className="text-xs text-zinc-400 block pt-1">
+              WhatsApp (con código de país, ej. 573001234567)
+            </label>
+            <input
+              type="tel"
+              placeholder="573001234567"
+              value={profile.socials?.whatsapp || ""}
+              onChange={(e) =>
+                onUpdate({
+                  socials: { ...profile.socials, whatsapp: e.target.value },
+                })
+              }
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:border-[var(--accent)]"
+            />
           </div>
 
           {/* Sesión y guardado en PostgreSQL */}
