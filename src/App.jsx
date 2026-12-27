@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Globe, Smartphone } from "lucide-react";
+import { Globe, Smartphone, Share2, Check } from "lucide-react";
 import { initialProfile } from "./data/profile";
 import HeroCanvas from "./components/HeroCanvas";
 import XRayMockup from "./components/XRayMockup";
@@ -47,11 +47,14 @@ export default function App() {
 
   const [loadingPortfolio, setLoadingPortfolio] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [activeProjectIndex, setActiveProjectIndex] = useState(0);
+  const [copied, setCopied] = useState(false);
 
-  // Detecta si la URL es /:username (ej. /fernando)
-  const pathUsername = window.location.pathname
+  // Si la URL es "/", carga tu portafolio por defecto ("ianvega")
+  const rawPath = window.location.pathname
     .replace(/^\/+|\/+$/g, "")
     .toLowerCase();
+  const pathUsername = rawPath || "ianvega";
 
   useEffect(() => {
     if (!pathUsername) return;
@@ -122,6 +125,42 @@ export default function App() {
     return await api.uploadImage(token, file);
   };
 
+  const handleShare = async () => {
+    const url = `${window.location.origin}/${pathUsername}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      prompt("Copia tu enlace:", url);
+    }
+  };
+
+  const handleAddProject = () => {
+    const newProject = {
+      id: `temp-${Date.now()}`,
+      badge: "Nuevo proyecto",
+      title: "Proyecto sin título",
+      summary: "Describe tu proyecto aquí.",
+      codeSnippet: "// Código destacado\nconsole.log('Valhalla');",
+      storeLinks: {},
+      screenshots: [],
+      features: [
+        {
+          id: `feat-${Date.now()}`,
+          title: "Característica principal",
+          desc: "Explica qué hace este módulo.",
+        },
+      ],
+      mockup: profile.projects[0]?.mockup,
+    };
+    setProfile((prev) => ({
+      ...prev,
+      projects: [...prev.projects, newProject],
+    }));
+    setActiveProjectIndex(profile.projects.length);
+  };
+  
   const handleSave = async () => {
     if (!token) return setAuthOpen(true);
     setSaving(true);
@@ -136,7 +175,7 @@ export default function App() {
         socials: profile.socials,
       });
 
-      const current = profile.projects[0];
+      const current = profile.projects[activeProjectIndex];
       if (current) {
         const projectPayload = {
           title: current.title,
@@ -160,14 +199,11 @@ export default function App() {
           );
           setProfile((prev) => ({
             ...prev,
-            projects: [
-              {
-                ...current,
-                id: created.id,
-                slug: created.slug,
-              },
-              ...prev.projects.slice(1),
-            ],
+            projects: prev.projects.map((p, i) =>
+              i === activeProjectIndex
+                ? { ...current, id: created.id, slug: created.slug }
+                : p
+            ),
           }));
         }
       }
@@ -188,7 +224,7 @@ export default function App() {
   const updateProfile = (patch) =>
     setProfile((prev) => ({ ...prev, ...patch }));
 
-  const project = profile.projects[0];
+  const project = profile.projects[activeProjectIndex] || profile.projects[0];
 
   if (loadingPortfolio) {
     return (
@@ -235,6 +271,21 @@ export default function App() {
             <a href="#proyectos" className="hover:text-white transition">
               Proyectos
             </a>
+            <button
+              onClick={handleShare}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:border-[var(--accent)] text-zinc-200 transition cursor-pointer"
+              title="Copiar enlace del portafolio"
+            >
+              {copied ? (
+                <>
+                  <Check size={13} className="text-[var(--accent)]" /> Copiado
+                </>
+              ) : (
+                <>
+                  <Share2 size={13} /> Compartir
+                </>
+              )}
+            </button>
             {user && (
               <a
                 href={`/${user.username}`}
@@ -416,6 +467,9 @@ export default function App() {
         onToggle={() => setStudioOpen((v) => !v)}
         profile={profile}
         onUpdate={updateProfile}
+        activeProjectIndex={activeProjectIndex}
+        onSelectProject={setActiveProjectIndex}
+        onAddProject={handleAddProject}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSave={handleSave}
